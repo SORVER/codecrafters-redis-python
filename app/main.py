@@ -1,13 +1,11 @@
 import socket  # noqa: F401
 import threading
+from datetime import datetime, timedelta
 
 BUF_SIZE = 1024
 
 def send_me_through_a_thread(connection, msg):
-    #make a map of strings it's like a dictionary
-    # to handle commands like ECHO, PING, etc.
-    # this is a simple implementation of a Redis-like server
-    # that can handle ECHO and PING commands
+
 
     dict_db = {}
 
@@ -56,15 +54,25 @@ def send_me_through_a_thread(connection, msg):
 
                 connection.sendall(msg)
             if args[i].upper() == "SET":
-                dict_db[args[i+1]] = args[i+2]
+                
+                if len(args) > i + 3 and args[i+3].upper() == "PX":
+                    dict_db[args[i+1]] = [args[i+2], datetime.now(), int(args[i+4])]
+
+                    i+=1
+                else:
+                    dict_db[args[i+1]] = [args[i+2], datetime.now(), None]
                 i+=2
                 
                 connection.sendall(b"+OK\r\n")
             if args[i].upper() == "GET":
+                # Iwant to make it now <= dic[][-1] + 100
                 if args[i+1] in dict_db:
-                    connection.sendall(f"${len(dict_db[args[i+1]])}\r\n{dict_db[args[i+1]]}\r\n".encode())
-                else:
-                    connection.sendall(b"$-1\r\n")
+                    value, time_set, expiry = dict_db[args[i+1]]
+                    if expiry is None or time_set + timedelta(milliseconds=expiry) >= datetime.now():
+                        connection.sendall(f"${len(value)}\r\n{value}\r\n".encode())
+                    else:
+                        connection.sendall(b"$-1\r\n")
+
                 i+=1
 
 

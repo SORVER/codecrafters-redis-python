@@ -4,6 +4,12 @@ import threading
 BUF_SIZE = 1024
 
 def send_me_through_a_thread(connection, msg):
+    #make a map of strings it's like a dictionary
+    # to handle commands like ECHO, PING, etc.
+    # this is a simple implementation of a Redis-like server
+    # that can handle ECHO and PING commands
+
+    dict_db = {}
 
     while True:
 
@@ -43,10 +49,24 @@ def send_me_through_a_thread(connection, msg):
             if args[i].upper() == "ECHO":
                
                 connection.sendall(f"+{args[i+1]}\r\n".encode())
+                i+=1
+
 
             if args[i].upper() == "PING":
 
                 connection.sendall(msg)
+            if args[i].upper() == "SET":
+                dict_db[args[i+1]] = args[i+2]
+                i+=2
+                
+                connection.sendall(b"+OK\r\n")
+            if args[i].upper() == "GET":
+                if args[i+1] in dict_db:
+                    connection.sendall(f"${len(dict_db[args[i+1]])}\r\n{dict_db[args[i+1]]}\r\n".encode())
+                else:
+                    connection.sendall(b"$-1\r\n")
+                i+=1
+
 
 def main():
 

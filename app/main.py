@@ -1,13 +1,16 @@
+import sys
 import socket  # noqa: F401
 import threading
 from datetime import datetime, timedelta
 
-BUF_SIZE = 1024
 
+BUF_SIZE = 1024
+dict_db = {}
+config_db = {}
 def send_me_through_a_thread(connection, msg):
 
 
-    dict_db = {}
+
 
     while True:
 
@@ -74,6 +77,18 @@ def send_me_through_a_thread(connection, msg):
                         connection.sendall(b"$-1\r\n")
 
                 i+=1
+            if args[i].upper() == "CONFIG":
+
+
+                if args[i + 1].upper() == "GET":
+
+                    if args[i + 2] == "dir":
+                        msg_config = f"*2\r\n$3\r\ndir\r\n${len(config_db['dir'])}\r\n{config_db['dir']}\r\n".encode()
+                        connection.sendall(msg_config)
+                    elif args[i + 2].upper() == "dbfilename":
+                        msg_config = f"*2\r\n$10\r\ndbfilename\r\n${len(config_db['dbfilename'])}\r\n{config_db['dbfilename']}\r\n".encode()
+                        connection.sendall(msg_config)
+                    i += 2
 
 
 def main():
@@ -89,7 +104,21 @@ def main():
         """
         threading.Thread(target=send_me_through_a_thread, args=(connection, b"+PONG\r\n")).start()
         
-
+"""
 
 if __name__ == "__main__":
+    match sys.argv:
+        case [_, "--dir", dir_path, "--dbfilename", dbdilename]:
+            save_to_vault("dir", {"v": dir_path})
+            save_to_vault("dbfilename", {"v": dbdilename})
+    main()
+"""
+# ./your_program.sh --dir /tmp/redis-files --dbfilename dump.rdb , i want to use this to set the dir and dbfilename in the config
+if __name__ == "__main__":
+    match sys.argv:
+        case [_, "--dir", dir_path, "--dbfilename", dbfilename]:
+            # Save to vault or handle the config as needed
+            config_db["dir"] = dir_path
+            config_db["dbfilename"] = dbfilename
+            
     main()
